@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "n55client",
+  "version": "1.0.0",
+  "name": "55NCLIENT",
+  "description": "55NCLIENT - moduler Fabric client (1.21.11)",
+  "authors": ["55N"],
+  "environment": "client",
+  "entrypoints": { "client": ["dev.n55.client.N55Client"] },
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "fabric-api": "*" }
+}
