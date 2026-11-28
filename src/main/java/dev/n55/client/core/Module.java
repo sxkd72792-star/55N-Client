@@ -1,7 +1,6 @@
 package dev.n55.client.core;
 
 import dev.n55.client.N55Client;
-import dev.n55.client.setting.Setting;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
@@ -9,17 +8,16 @@ import java.util.Collections;
 import java.util.List;
 
 public abstract class Module {
-    private final String name;
-    private final String description;
-    private final Category category;
+    public final String name;
+    public final String description;
+    public final Category category;
+    public boolean expanded;
+    public int key = -1;
+    public boolean keyDown;
+    public float anim;
+    protected final MinecraftClient mc = MinecraftClient.getInstance();
     private final List<Setting<?>> settings = new ArrayList<>();
     private boolean enabled;
-    private int key = -1;
-
-    /** GUI animation state (0..1), owned by the ClickGUI. */
-    public float guiAnim;
-    /** Menu-like modules (ClickGUI) must not come back enabled after a restart. */
-    protected boolean persistEnabled = true;
 
     protected Module(String name, String description, Category category) {
         this.name = name;
@@ -27,34 +25,60 @@ public abstract class Module {
         this.category = category;
     }
 
-    protected <S extends Setting<?>> S add(S setting) {
-        settings.add(setting);
-        return setting;
+    protected <S extends Setting<?>> S add(S s) {
+        settings.add(s);
+        return s;
     }
 
-    public String getName() { return name; }
-    public String getDescription() { return description; }
-    public Category getCategory() { return category; }
-    public List<Setting<?>> getSettings() { return Collections.unmodifiableList(settings); }
-    public boolean persistsEnabled() { return persistEnabled; }
-    public boolean isEnabled() { return enabled; }
-    public int getKey() { return key; }
-    public void setKey(int key) { this.key = key; }
+    public List<Setting<?>> getSettings() {
+        return Collections.unmodifiableList(settings);
+    }
 
-    public void toggle() { setEnabled(!enabled); }
+    public boolean toggleable() {
+        return true;
+    }
 
-    public void setEnabled(boolean value) {
-        if (value == enabled) return;
-        enabled = value;
+    public boolean isEnabled() {
+        return !toggleable() || enabled;
+    }
+
+    public void toggle() {
+        setEnabled(!enabled);
+    }
+
+    public void setEnabled(boolean v) {
+        if (!toggleable() || v == enabled) return;
+        enabled = v;
         try {
-            if (value) onEnable(); else onDisable();
+            if (v) onEnable();
+            else onDisable();
         } catch (Throwable t) {
-            N55Client.LOGGER.error("Module '{}' failed during {}; disabling it.", name, value ? "enable" : "disable", t);
+            N55Client.LOGGER.error("Module '{}' failed; disabling it.", name, t);
+            enabled = false;
+        }
+        Config.save();
+    }
+
+    /** True when this module must stay off because we're on a server and "Allow on servers" is off. */
+    public boolean blocked(Setting.Bool allowServers) {
+        return !mc.isInSingleplayer() && !allowServers.get();
+    }
+
+    public void safeTick() {
+        try {
+            onTick();
+        } catch (Throwable t) {
+            N55Client.LOGGER.error("Module '{}' crashed in tick; disabling it.", name, t);
             enabled = false;
         }
     }
 
-    protected void onEnable() {}
-    protected void onDisable() {}
-    public void onTick(MinecraftClient client) {}
+    public void onEnable() {
+    }
+
+    public void onDisable() {
+    }
+
+    public void onTick() {
+    }
 }

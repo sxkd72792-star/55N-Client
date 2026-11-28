@@ -1,15 +1,11 @@
 package dev.n55.client.core;
 
 public enum Category {
-    RENDER("Render"),
-    COMBAT("Combat"),
-    PLAYER("Player"),
-    MOVEMENT("Movement"),
-    WORLD("World"),
-    BASE("Base Finding"),
-    CLIENT("Client");
+    CLIENT("Client"), COMBAT("Combat"), MOVEMENT("Movement"), PLAYER("Player"), RENDER("Render"), WORLD("World");
 
-    public final String displayName;
+    public final String label;
 
-    Category(String displayName) { this.displayName = displayName; }
+    Category(String label) {
+        this.label = label;
+    }
 }

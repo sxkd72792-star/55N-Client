@@ -1,69 +1,85 @@
 package dev.n55.client;
 
-import dev.n55.client.config.ConfigManager;
-import dev.n55.client.core.CategoryManager;
-import dev.n55.client.core.KeybindManager;
+import dev.n55.client.core.Config;
 import dev.n55.client.core.ModuleManager;
+import dev.n55.client.core.Theme;
+import dev.n55.client.gui.ClickGuiScreen;
 import dev.n55.client.gui.N55TitleScreen;
-import dev.n55.client.hud.HudManager;
-import dev.n55.client.hud.HudModules;
-import dev.n55.client.module.*;
+import dev.n55.client.hud.Hud;
+import dev.n55.client.module.Extra;
+import dev.n55.client.module.Modules;
 import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.gui.screen.TitleScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.TitleScreen;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class N55Client implements ClientModInitializer {
+public class N55Client implements ClientModInitializer {
     public static final String NAME = "55N Client";
     public static final String ID = "n55client";
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
+    public static ModuleManager MODULES;
 
-    private static ModuleManager modules;
-    private static CategoryManager categories;
-    private static KeybindManager keybinds;
-    private static ConfigManager config;
-
-    public static ModuleManager modules() { return modules; }
-    public static CategoryManager categories() { return categories; }
-    public static KeybindManager keybinds() { return keybinds; }
-    public static ConfigManager config() { return config; }
+    private boolean shiftDown, wasGui;
 
     @Override
     public void onInitializeClient() {
-        modules = new ModuleManager();
-        categories = new CategoryManager(modules);
-        keybinds = new KeybindManager(modules);
+        MODULES = new ModuleManager();
+        MODULES.register(new Modules.ClientModule());
+        MODULES.register(new Modules.HudModule());
+        MODULES.register(new Modules.Sprint());
+        MODULES.register(new Modules.AutoRespawn());
+        MODULES.register(new Modules.AutoTotem());
+        MODULES.register(new Extra.KillAura());
+        MODULES.register(new Extra.Speed());
+        MODULES.register(new Extra.Flight());
+        MODULES.register(new Extra.Step());
+        MODULES.register(new Modules.Fullbright());
+        MODULES.register(new Modules.Esp());
+        MODULES.register(new Modules.Nametags());
+        MODULES.register(new Modules.BaseFinder());
+        MODULES.register(new Extra.Nuker());
 
-        modules.register(new ClickGuiModule());
-        modules.register(new HudEditorModule());
-        modules.register(new SprintModule());
-        modules.register(new ToggleSneakModule());
-        modules.register(new AutoWalkModule());
-        modules.register(new InventoryMoveModule());
-        modules.register(new AutoTotemModule());
-        modules.register(new AutoRespawnModule());
-        modules.register(new BaseFinderModule());
-        modules.register(new FullbrightModule());
-        modules.register(new EspModule.PlayerEsp());
-        modules.register(new EspModule.EntityEsp());
-        modules.register(new EspModule.ItemEsp());
-        HudModules.registerAll(modules);
+        if (!Config.load(MODULES)) {
+            Modules.HudModule.INSTANCE.setEnabled(true);
+        }
 
-        config = new ConfigManager(modules);
-        config.init();
-        new HudManager().init();
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> Config.save());
+        HudRenderCallback.EVENT.register((ctx, tickCounter) -> Hud.render(ctx));
+        LOGGER.info("{} loaded", NAME);
+    }
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            keybinds.tick(client);
-            modules.tick(client);
-            if (ClickGuiModule.customMenu() && client.currentScreen instanceof TitleScreen) {
-                client.setScreen(new N55TitleScreen());
-            }
-        });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.save());
+    private void tick(MinecraftClient mc) {
+        Theme.select(Modules.ClientModule.INSTANCE.theme.get());
 
-        LOGGER.info("{} loaded ({} modules)", NAME, modules.all().size());
+        long win = mc.getWindow().getHandle();
+        boolean k = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        if (k && !shiftDown) {
+            if (mc.currentScreen == null) mc.setScreen(new ClickGuiScreen());
+            else if (mc.currentScreen instanceof ClickGuiScreen) mc.setScreen(null);
+        }
+        shiftDown = k;
+
+        if (mc.currentScreen instanceof TitleScreen && Modules.ClientModule.INSTANCE.customMenu.get()) {
+            mc.setScreen(new N55TitleScreen());
+        }
+
+        for (dev.n55.client.core.Module m : MODULES.all()) {
+            if (m.key < 0 || !m.toggleable()) continue;
+            boolean down = GLFW.glfwGetKey(win, m.key) == GLFW.GLFW_PRESS;
+            if (down && !m.keyDown && mc.currentScreen == null) m.toggle();
+            m.keyDown = down;
+        }
+
+        boolean gui = mc.currentScreen instanceof ClickGuiScreen;
+        if (wasGui && !gui) Config.save();
+        wasGui = gui;
+
+        MODULES.tick();
     }
 }

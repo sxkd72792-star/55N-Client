@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "n55client",
-  "version": "${version}",
+  "version": "0.3.0",
   "name": "55N Client",
   "description": "Modular Fabric client for Minecraft 1.21.11.",
   "authors": [

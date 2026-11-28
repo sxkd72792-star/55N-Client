@@ -1,138 +1,120 @@
 package dev.n55.client.gui;
 
-import dev.n55.client.module.ClickGuiModule;
-import net.minecraft.client.gui.Click;
+import dev.n55.client.core.Theme;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 
-/** 55N Client main menu: night desert with pyramids, stars and a glowing moon. */
-public final class N55TitleScreen extends Screen {
-    private record Btn(int x, int y, int w, int h, String label, Runnable action) {
-        boolean contains(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+/** Night desert main menu: stars, moon, pyramids with gold edges. Can be turned off in Client > Custom main menu. */
+public class N55TitleScreen extends Screen {
+    private static final int STARS = 140;
+    private static final float[] SX = new float[STARS], SY = new float[STARS], SP = new float[STARS];
+
+    static {
+        Random r = new Random(55);
+        for (int i = 0; i < STARS; i++) {
+            SX[i] = r.nextFloat();
+            SY[i] = r.nextFloat() * 0.6f;
+            SP[i] = r.nextFloat() * 6.28f;
+        }
     }
 
-    private static final int GOLD = 0xFFE8B04B;
-    private final List<Btn> buttons = new ArrayList<>();
-    private final float[] starX = new float[110];
-    private final float[] starY = new float[110];
-    private final long start = System.currentTimeMillis();
+    private final long t0 = System.currentTimeMillis();
+    private boolean lDown = true;
 
     public N55TitleScreen() {
         super(Text.literal("55N Client"));
-        Random r = new Random(55);
-        for (int i = 0; i < starX.length; i++) {
-            starX[i] = r.nextFloat();
-            starY[i] = r.nextFloat() * 0.62f;
-        }
     }
 
-    @Override public boolean shouldPause() { return false; }
-    @Override public boolean shouldCloseOnEsc() { return false; }
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        buttons.clear();
-        long t = System.currentTimeMillis() - start;
-        float fade = Math.min(1f, t / 700f);
-        int a1 = ClickGuiModule.primary(), a2 = ClickGuiModule.secondary();
+    public void render(DrawContext ctx, int mx, int my, float delta) {
+        Theme t = Theme.current;
+        float time = (System.currentTimeMillis() - t0) / 1000f;
 
-        // sky
-        for (int y = 0; y < height; y += 3) {
-            ctx.fill(0, y, width, y + 3, Gfx.lerp(0xFF04030A, 0xFF1D0B3A, y / (float) height));
-        }
-        // stars
-        for (int i = 0; i < starX.length; i++) {
-            float tw = 0.5f + 0.5f * (float) Math.sin(t * 0.002 + i * 1.7);
-            int a = 70 + (int) (150 * tw);
-            int sx = (int) (starX[i] * width), sy = (int) (starY[i] * height);
-            int size = (i % 9 == 0) ? 2 : 1;
-            ctx.fill(sx, sy, sx + size, sy + size, Gfx.alpha(0xFFFFFF, a));
-        }
-        // moon with glow
-        int mx0 = (int) (width * 0.80f), my0 = (int) (height * 0.20f);
-        float pulse = 0.5f + 0.5f * (float) Math.sin(t * 0.0015);
-        Gfx.disc(ctx, mx0, my0, 52, Gfx.alpha(a1, 0x10 + (int) (14 * pulse)));
-        Gfx.disc(ctx, mx0, my0, 40, Gfx.alpha(a1, 0x1C));
-        Gfx.disc(ctx, mx0, my0, 26, 0xFFF2E3B3);
-        Gfx.disc(ctx, mx0 + 7, my0 - 4, 24, 0xFFE9D79C);
+        ctx.fillGradient(0, 0, width, height, 0xFF04061A, 0xFF241046);
 
-        // pyramids
-        int ground = (int) (height * 0.74f);
-        drawPyramid(ctx, (int) (width * 0.50f), (int) (height * 0.30f), (int) (height * 0.30f), ground, 1.0f);
-        drawPyramid(ctx, (int) (width * 0.18f), (int) (height * 0.52f), (int) (height * 0.17f), ground, 0.9f);
-        drawPyramid(ctx, (int) (width * 0.84f), (int) (height * 0.56f), (int) (height * 0.14f), ground, 0.85f);
-
-        // dunes
-        for (int x = 0; x < width; x += 3) {
-            int dy = (int) (7 * Math.sin(x * 0.018) + 4 * Math.sin(x * 0.05 + 1.3));
-            ctx.fill(x, ground + dy, x + 3, height, 0xFF0D0818);
-            ctx.fill(x, ground + dy, x + 3, ground + dy + 1, Gfx.alpha(GOLD, 0x50));
+        for (int i = 0; i < STARS; i++) {
+            int x = (int) (SX[i] * width), y = (int) (SY[i] * height);
+            float tw = 0.5f + 0.5f * (float) Math.sin(time * 1.5f + SP[i]);
+            int a = (int) (80 + 175 * tw);
+            int sz = i % 7 == 0 ? 2 : 1;
+            ctx.fill(x, y, x + sz, y + sz, (a << 24) | 0xFFFFFF);
         }
 
-        // logo
-        int px = 7;
-        int logoW = 3 * 5 * px + 2 * px;
-        int lx = (width - logoW) / 2, ly = (int) (height * 0.08f);
-        Gfx.logo(ctx, lx, ly, px, a1, a2);
-        String sub = "C   L   I   E   N   T";
-        ctx.drawText(textRenderer, sub, (width - textRenderer.getWidth(sub)) / 2, ly + 7 * px + 12, 0xFFC0C8D4, true);
-        String tag = "Minecraft 1.21.11";
-        ctx.drawText(textRenderer, tag, (width - textRenderer.getWidth(tag)) / 2, ly + 7 * px + 26, GOLD, false);
+        int mcx = (int) (width * 0.8f), mcy = (int) (height * 0.2f);
+        Gfx.disc(ctx, mcx, mcy, 34, 0x14FFFFFF);
+        Gfx.disc(ctx, mcx, mcy, 28, 0x22FFFFFF);
+        Gfx.disc(ctx, mcx, mcy, 21, 0xFFF4F1DE);
+        Gfx.disc(ctx, mcx - 6, mcy - 4, 4, 0xFFD9D4C0);
+        Gfx.disc(ctx, mcx + 7, mcy + 6, 3, 0xFFD9D4C0);
 
-        // buttons
-        int bw = 210, bh = 24, gap = 8;
-        int by = (int) (height * 0.46f);
-        int bx = (width - bw) / 2;
+        int base = (int) (height * 0.72f);
+        for (int x = 0; x < width; x += 2) {
+            int h = base + 10 + (int) (Math.sin(x * 0.006 + 1.0) * 12);
+            ctx.fill(x, h, x + 2, height, 0xFF2A1B22);
+        }
+        int pb = base + 8;
+        Gfx.pyramid(ctx, (int) (width * 0.28f), pb, 130, 84, 0xFF8C6A3B, t.accent());
+        Gfx.pyramid(ctx, (int) (width * 0.42f), pb + 4, 190, 120, 0xFFA07A45, t.accent());
+        Gfx.pyramid(ctx, (int) (width * 0.66f), pb, 100, 64, 0xFF7A5B33, t.accent());
+        for (int x = 0; x < width; x += 2) {
+            int h = base + 26 + (int) (Math.sin(x * 0.009 + time * 0.05) * 14 + Math.sin(x * 0.023) * 5);
+            ctx.fill(x, h, x + 2, height, 0xFF3A2814);
+            ctx.fill(x, h, x + 2, h + 1, Gfx.alpha(t.accent(), 0.5f));
+        }
+
+        int s = Math.max(3, Math.min(7, width / 130));
+        Gfx.logo(ctx, (width - Gfx.logoWidth(s)) / 2, (int) (height * 0.12f), s, t.accent(), t.accent2());
+        String tag = "Modular Fabric client";
+        Gfx.text(ctx, tag, (width - Gfx.width(tag)) / 2, (int) (height * 0.12f) + 7 * s + 8, Gfx.alpha(t.text(), 0.7f));
+
+        long win = client.getWindow().getHandle();
+        boolean l = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean lPress = l && !lDown;
+        lDown = l;
+
         String[] labels = {"Singleplayer", "Multiplayer", "Options", "Quit"};
-        Runnable[] actions = {
-                () -> client.setScreen(new SelectWorldScreen(this)),
-                () -> client.setScreen(new MultiplayerScreen(this)),
-                () -> client.setScreen(new OptionsScreen(this, client.options)),
-                () -> client.scheduleStop()
-        };
+        int bw = 180, bh = 22;
+        int startY = (int) (height * 0.12f) + 7 * s + 34;
         for (int i = 0; i < labels.length; i++) {
-            float local = Math.max(0f, Math.min(1f, (t - 150f * i) / 500f));
-            int y = by + i * (bh + gap) + Math.round((1f - local) * 14);
-            boolean hov = mouseX >= bx && mouseX < bx + bw && mouseY >= y && mouseY < y + bh;
-            int border = Gfx.lerp(0xFF2A2A3A, hov ? a2 : a1, hov ? 1f : 0.55f);
-            if (hov) Gfx.glow(ctx, bx, y, bw, bh, a1, a2);
-            Gfx.rrectBorder(ctx, bx, y, bw, bh, 8, hov ? 0xE01A1430 : 0xD00C0A16, Gfx.alpha(border, (int) (255 * local)));
-            int col = Gfx.alpha(hov ? 0xFFFFFF : 0xC0C8D4, (int) (255 * local));
-            ctx.drawText(textRenderer, labels[i], bx + (bw - textRenderer.getWidth(labels[i])) / 2, y + (bh - 8) / 2, col, false);
-            buttons.add(new Btn(bx, y, bw, bh, labels[i], actions[i]));
+            float k = Math.max(0f, Math.min(1f, (time - 0.12f * i) / 0.5f));
+            float e = 1f - (1f - k) * (1f - k);
+            int bx = (width - bw) / 2 + (int) ((1f - e) * 60f * (i % 2 == 0 ? -1 : 1));
+            int by = startY + i * (bh + 6);
+            boolean over = e >= 1f && Gfx.in(mx, my, bx, by, bw, bh);
+            int bg = over ? Gfx.alpha(t.accent(), 0.85f) : Gfx.alpha(t.panel(), e);
+            ctx.fill(bx, by, bx + bw, by + bh, bg);
+            ctx.fill(bx, by + bh - 1, bx + bw, by + bh, Gfx.alpha(t.accent(), e));
+            ctx.fill(bx, by, bx + 2, by + bh, Gfx.alpha(t.accent2(), e));
+            Gfx.text(ctx, labels[i], bx + (bw - Gfx.width(labels[i])) / 2, by + 7,
+                    over ? 0xFF000000 : Gfx.alpha(t.text(), e));
+            if (over && lPress) click(i);
         }
 
-        ctx.drawText(textRenderer, "55N Client", 8, height - 14, 0xFF7C8494, false);
-        String fab = "Fabric";
-        ctx.drawText(textRenderer, fab, width - 8 - textRenderer.getWidth(fab), height - 14, 0xFF7C8494, false);
+        Gfx.text(ctx, "55N Client 0.3.0  |  Minecraft 1.21.11", 6, height - 12, Gfx.alpha(t.text(), 0.5f));
+        String hint = "Right Shift in-game: ClickGUI";
+        Gfx.text(ctx, hint, width - Gfx.width(hint) - 6, height - 12, Gfx.alpha(t.text(), 0.5f));
     }
 
-    private void drawPyramid(DrawContext ctx, int ax, int ay, int h, int ground, float shade) {
-        int hw = (int) (h * 1.05f);
-        int drawH = Math.min(h, ground - ay);
-        Gfx.pyramid(ctx, ax, ay, hw * drawH / Math.max(1, h), drawH,
-                Gfx.lerp(0xFF000000, 0xFF7A48C8, shade), Gfx.lerp(0xFF000000, 0xFF2D1A58, shade),
-                Gfx.lerp(0xFF000000, 0xFF2A1757, shade), Gfx.lerp(0xFF000000, 0xFF0F0820, shade),
-                Gfx.alpha(GOLD, 0xC0));
-    }
-
-    @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        if (click.button() != 0) return true;
-        for (Btn b : buttons) {
-            if (b.contains(click.x(), click.y())) {
-                b.action().run();
-                return true;
+    private void click(int i) {
+        switch (i) {
+            case 0 -> client.setScreen(new SelectWorldScreen(this));
+            case 1 -> client.setScreen(new MultiplayerScreen(this));
+            case 2 -> client.setScreen(new OptionsScreen(this, client.options));
+            case 3 -> client.scheduleStop();
+            default -> {
             }
         }
-        return true;
     }
 }
