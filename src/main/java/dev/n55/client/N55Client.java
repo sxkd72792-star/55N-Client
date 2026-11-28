@@ -4,8 +4,9 @@ import dev.n55.client.config.ConfigManager;
 import dev.n55.client.core.CategoryManager;
 import dev.n55.client.core.KeybindManager;
 import dev.n55.client.core.ModuleManager;
-import dev.n55.client.module.ClickGuiModule;
-import dev.n55.client.module.SprintModule;
+import dev.n55.client.hud.HudManager;
+import dev.n55.client.hud.HudModules;
+import dev.n55.client.module.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -34,10 +35,20 @@ public final class N55Client implements ClientModInitializer {
         keybinds = new KeybindManager(modules);
 
         modules.register(new ClickGuiModule());
+        modules.register(new HudEditorModule());
         modules.register(new SprintModule());
+        modules.register(new ToggleSneakModule());
+        modules.register(new AutoWalkModule());
+        modules.register(new InventoryMoveModule());
+        modules.register(new FullbrightModule());
+        modules.register(new EspModule.PlayerEsp());
+        modules.register(new EspModule.EntityEsp());
+        modules.register(new EspModule.ItemEsp());
+        HudModules.registerAll(modules);
 
         config = new ConfigManager(modules);
         config.init();
+        new HudManager().init();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             keybinds.tick(client);

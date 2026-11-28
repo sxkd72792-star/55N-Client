@@ -68,7 +68,7 @@ public final class ClickGuiScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         hits.clear();
         open += (1f - open) * 0.2f;
-        int pw = Math.min(480, width - 16), ph = Math.min(300, height - 16);
+        int pw = Math.min(580, width - 16), ph = Math.min(360, height - 16);
         int px = (width - pw) / 2;
         int py = (height - ph) / 2 + Math.round((1f - open) * 24);
         int side = 110;
@@ -80,12 +80,13 @@ public final class ClickGuiScreen extends Screen {
         ctx.fill(px, py, px + side, py + ph, SIDEBAR);
         ctx.fill(px + side - 1, py, px + side, py + ph, 0xFF23233A);
 
-        // title
-        ctx.drawText(textRenderer, "55N", px + 12, py + 10, PURPLE, false);
-        ctx.drawText(textRenderer, "CLIENT", px + 34, py + 10, SILVER, false);
+        // logo
+        drawLogo(ctx, px + 16, py + 12);
+        ctx.drawText(textRenderer, "C L I E N T", px + 16, py + 38, SILVER, false);
+        ctx.fill(px + 12, py + 52, px + side - 12, py + 53, 0xFF23233A);
 
         // categories
-        int cy = py + 34;
+        int cy = py + 62;
         for (Category cat : N55Client.categories().all()) {
             boolean sel = cat == selected && search.isEmpty();
             boolean hov = mouseX >= px + 6 && mouseX < px + side - 6 && mouseY >= cy && mouseY < cy + 20;
@@ -96,6 +97,8 @@ public final class ClickGuiScreen extends Screen {
                 ctx.fill(px + 6, cy, px + side - 6, cy + 20, 0x20FFFFFF);
             }
             ctx.drawText(textRenderer, cat.displayName, px + 16, cy + 6, sel ? WHITE : SILVER, false);
+            String count = String.valueOf(N55Client.categories().modulesOf(cat).size());
+            ctx.drawText(textRenderer, count, px + side - 14 - textRenderer.getWidth(count), cy + 6, sel ? BLUE : DIM, false);
             final Category c = cat;
             hits.add(new Hit(px + 6, cy, side - 12, 20, false, b -> { selected = c; search = ""; scroll = 0; }, null));
             cy += 24;
@@ -118,7 +121,7 @@ public final class ClickGuiScreen extends Screen {
         int y = contentY + 6 - scroll;
         int total = 6;
         for (Module m : list) {
-            boolean exp = m == expanded && !m.getSettings().isEmpty();
+            boolean exp = m == expanded && hasVisible(m);
             int h = HEAD + (exp ? settingsHeight(m) + 4 : 0);
             if (y + h >= contentY && y <= contentY + contentH) drawCard(ctx, m, cx + 8, y, cw - 16, h, exp, mouseX, mouseY);
             y += h + 6;
@@ -139,15 +142,20 @@ public final class ClickGuiScreen extends Screen {
         bx -= 44; button(ctx, bx, fy, 40, 20, "Save", mouseX, mouseY, () -> N55Client.config().save());
         bx -= 24; button(ctx, bx, fy, 20, 20, ">", mouseX, mouseY, () -> stepProfile(1));
         bx -= 24; button(ctx, bx, fy, 20, 20, "<", mouseX, mouseY, () -> stepProfile(-1));
+        bx -= 52; button(ctx, bx, fy, 48, 20, "HUD", mouseX, mouseY, () -> {
+            Module editor = N55Client.modules().byName("HUD Editor");
+            if (editor != null) editor.setEnabled(true);
+        });
     }
 
     private void drawCard(DrawContext ctx, Module m, int x, int y, int w, int h, boolean exp, int mx, int my) {
         m.guiAnim += ((m.isEnabled() ? 1f : 0f) - m.guiAnim) * 0.25f;
         float a = m.guiAnim;
-        boolean hasSettings = !m.getSettings().isEmpty();
+        boolean hasSettings = hasVisible(m);
 
         ctx.fill(x, y, x + w, y + h, CARD);
         border(ctx, x, y, w, h, lerp(0xFF2A2A3A, PURPLE, a));
+        ctx.fill(x, y, x + 3, y + h, lerp(0xFF2A2A3A, BLUE, a));
 
         if (hasSettings) ctx.drawText(textRenderer, exp ? "v" : ">", x + 6, y + 10, DIM, false);
         int nx = x + (hasSettings ? 16 : 8);
@@ -177,6 +185,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private int drawSetting(DrawContext ctx, Setting<?> s, int x, int y, int w) {
+        if (s.hidden) return 0;
         if (s instanceof Setting.Bool b) {
             ctx.drawText(textRenderer, b.name, x + 10, y + 5, SILVER, false);
             int tx = x + w - 34;
@@ -214,8 +223,37 @@ public final class ClickGuiScreen extends Screen {
 
     private int settingsHeight(Module m) {
         int h = 0;
-        for (Setting<?> s : m.getSettings()) h += (s instanceof Setting.Num) ? 24 : 18;
+        for (Setting<?> s : m.getSettings()) {
+            if (s.hidden) continue;
+            h += (s instanceof Setting.Num) ? 24 : 18;
+        }
         return h;
+    }
+
+    private static boolean hasVisible(Module m) {
+        for (Setting<?> s : m.getSettings()) if (!s.hidden) return true;
+        return false;
+    }
+
+    private static final int[][] GLYPH_5 = {{1,1,1,1,1},{1,0,0,0,0},{1,1,1,1,0},{0,0,0,0,1},{0,0,0,0,1},{1,0,0,0,1},{0,1,1,1,0}};
+    private static final int[][] GLYPH_N = {{1,0,0,0,1},{1,1,0,0,1},{1,0,1,0,1},{1,0,0,1,1},{1,0,0,0,1},{1,0,0,0,1},{1,0,0,0,1}};
+
+    /** Original pixel-block "55N" logo (purple to blue gradient). */
+    private void drawLogo(DrawContext ctx, int x, int y) {
+        int px = 3;
+        int[][][] glyphs = {GLYPH_5, GLYPH_5, GLYPH_N};
+        int gx = x;
+        for (int[][] g : glyphs) {
+            for (int r = 0; r < g.length; r++) {
+                int col = lerp(PURPLE, BLUE, r / 6f);
+                for (int c = 0; c < g[r].length; c++) {
+                    if (g[r][c] == 0) continue;
+                    ctx.fill(gx + c * px + 1, y + r * px + 1, gx + c * px + px + 1, y + r * px + px + 1, 0x60A020F0);
+                    ctx.fill(gx + c * px, y + r * px, gx + c * px + px, y + r * px + px, col);
+                }
+            }
+            gx += 5 * px + 4;
+        }
     }
 
     private List<Module> visibleModules() {

@@ -9,6 +9,8 @@ public abstract class Setting<T> {
     public final String name;
     public final T defaultValue;
     protected T value;
+    /** Hidden settings are saved to config but not shown in the ClickGUI. */
+    public boolean hidden;
 
     protected Setting(String name, T defaultValue) {
         this.name = name;
@@ -38,6 +40,7 @@ public abstract class Setting<T> {
             this.min = min; this.max = max; this.step = step;
             this.value = clamp(def);
         }
+        public Num hidden() { this.hidden = true; return this; }
         private double clamp(double v) {
             if (step > 0) v = Math.round(v / step) * step;
             return Math.max(min, Math.min(max, v));
