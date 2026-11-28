@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "n55client",
+  "version": "0.3.0",
+  "name": "55N Client",
+  "description": "Modular Fabric client for Minecraft 1.21.11.",
+  "authors": [
+    "55N"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.n55.client.N55Client"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "n55client.mixins.json"
+  ]
+}
