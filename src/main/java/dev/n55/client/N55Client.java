@@ -4,10 +4,12 @@ import dev.n55.client.config.ConfigManager;
 import dev.n55.client.core.CategoryManager;
 import dev.n55.client.core.KeybindManager;
 import dev.n55.client.core.ModuleManager;
+import dev.n55.client.gui.N55TitleScreen;
 import dev.n55.client.hud.HudManager;
 import dev.n55.client.hud.HudModules;
 import dev.n55.client.module.*;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import org.slf4j.Logger;
@@ -40,6 +42,9 @@ public final class N55Client implements ClientModInitializer {
         modules.register(new ToggleSneakModule());
         modules.register(new AutoWalkModule());
         modules.register(new InventoryMoveModule());
+        modules.register(new AutoTotemModule());
+        modules.register(new AutoRespawnModule());
+        modules.register(new BaseFinderModule());
         modules.register(new FullbrightModule());
         modules.register(new EspModule.PlayerEsp());
         modules.register(new EspModule.EntityEsp());
@@ -53,6 +58,9 @@ public final class N55Client implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             keybinds.tick(client);
             modules.tick(client);
+            if (ClickGuiModule.customMenu() && client.currentScreen instanceof TitleScreen) {
+                client.setScreen(new N55TitleScreen());
+            }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.save());
 

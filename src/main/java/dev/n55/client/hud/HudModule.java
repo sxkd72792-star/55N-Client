@@ -1,6 +1,7 @@
 package dev.n55.client.hud;
 
 import dev.n55.client.core.Category;
+import dev.n55.client.gui.Gfx;
 import dev.n55.client.core.Module;
 import dev.n55.client.setting.Setting;
 import net.minecraft.client.MinecraftClient;
@@ -53,8 +54,8 @@ public abstract class HudModule extends Module {
         height = lines.size() * 10 + 4;
         int x = x(), y = y();
         if (background.get()) {
-            ctx.fill(x, y, x + width, y + height, 0x90000000);
-            ctx.fill(x, y, x + 2, y + height, textColor());
+            Gfx.rrect(ctx, x, y, width, height, 4, 0xB00E0E16);
+            ctx.fill(x + 1, y + 4, x + 3, y + height - 4, textColor());
         }
         int ty = y + 3;
         for (String s : lines) {

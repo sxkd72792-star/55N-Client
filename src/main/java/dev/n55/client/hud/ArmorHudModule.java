@@ -1,6 +1,7 @@
 package dev.n55.client.hud;
 
 import dev.n55.client.core.Category;
+import dev.n55.client.gui.Gfx;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EquipmentSlot;
@@ -22,8 +23,8 @@ public final class ArmorHudModule extends HudModule {
         height = 22;
         int x = x(), y = y();
         if (background.get()) {
-            ctx.fill(x, y, x + width, y + height, 0x90000000);
-            ctx.fill(x, y + height - 2, x + width, y + height, textColor());
+            Gfx.rrect(ctx, x, y, width, height, 4, 0xB00E0E16);
+            ctx.fill(x + 4, y + height - 2, x + width - 4, y + height - 1, textColor());
         }
         int ix = x + 2;
         for (EquipmentSlot slot : SLOTS) {

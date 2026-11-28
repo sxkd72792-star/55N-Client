@@ -38,7 +38,11 @@ public final class HudModules {
         m.register(new InfoHudModule("Coordinates", "Shows your XYZ position.", Category.RENDER, 4, 32, true, mc -> {
             ClientPlayerEntity p = mc.player;
             if (p == null) return null;
-            return List.of("XYZ: " + f1(p.getX()) + " " + f1(p.getY()) + " " + f1(p.getZ()));
+            boolean nether = mc.world != null && mc.world.getRegistryKey().getValue().getPath().equals("the_nether");
+            String other = nether
+                    ? "Overworld: " + Math.round(p.getX() * 8) + " " + Math.round(p.getZ() * 8)
+                    : "Nether: " + Math.round(p.getX() / 8) + " " + Math.round(p.getZ() / 8);
+            return List.of("XYZ: " + f1(p.getX()) + " " + f1(p.getY()) + " " + f1(p.getZ()), other);
         }));
 
         m.register(new ArmorHudModule());
@@ -102,6 +106,13 @@ public final class HudModules {
                     "Light: " + w.getLightLevel(p.getBlockPos()),
                     mc.isInSingleplayer() ? "Mode: Singleplayer" : "Mode: Multiplayer");
         }));
+
+        m.register(new InfoHudModule("Server", "Shows singleplayer or the server address.", Category.WORLD, 4, 186, false, mc -> {
+            if (mc.isInSingleplayer()) return List.of("Singleplayer");
+            return List.of(mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "Multiplayer");
+        }));
+
+        m.register(new CompassHudModule());
 
         m.register(new InfoHudModule("Active Modules", "Lists the modules that are turned on.", Category.CLIENT, 330, 4, true, mc -> {
             List<String> names = new ArrayList<>();
