@@ -1,0 +1,19 @@
+55NCLIENT - JAR YAPMA
+
+Minecraft 1.21.11, Fabric, Java 21
+
+YOL 1 (kolay): GitHub ile
+1. github.com'da yeni bir repo ac (Public).
+2. Bu zip'i ac, icindeki TUM dosyalari (".github" klasoru dahil) repoya yukle:
+   Add file > Upload files > surukle > Commit changes
+3. Actions sekmesinde yesil tik bekle.
+4. En alttaki Artifacts > classicclient-mod dosyasini indir, zip'i ac.
+5. Icinden n55client-1.0.0.jar cikar. Bu jar'i istedigin kisiye ver.
+
+YOL 2: Bilgisayarda
+1. Java 21 (Temurin) ve Gradle 9.2.0 kur.
+2. Bu klasorde komut satirini ac ve su komutu yaz:  gradle build
+3. Jar: build/libs/n55client-1.0.0.jar
+
+Not: Oyunda Fabric API de kurulu olmali.
+Menu: Sag Shift veya Insert. Moduller sadece tek kisilik dunyada calisir.
